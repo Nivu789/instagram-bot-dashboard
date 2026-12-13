@@ -79,35 +79,46 @@ export default function PostsPage() {
     const keyword = search.trim().toLowerCase();
 
     return posts.filter((post) => {
+      const automation = post.automation;
+
+      const triggerMode =
+        automation?.triggerMode ?? "keyword";
+
+      const triggerLabel = automation
+        ? triggerMode === "any"
+          ? "any comment"
+          : "specific keywords"
+        : "";
+
       const matchesSearch =
         !keyword ||
         post.caption?.toLowerCase().includes(keyword) ||
-        post.automation?.name
-          .toLowerCase()
-          .includes(keyword) ||
-        post.automation?.keywords.some((item) =>
-          item.toLowerCase().includes(keyword)
-        );
+        automation?.name.toLowerCase().includes(keyword) ||
+        triggerLabel.includes(keyword) ||
+        (triggerMode === "keyword" &&
+          automation?.keywords.some((item) =>
+            item.toLowerCase().includes(keyword)
+          ));
 
       if (!matchesSearch) return false;
 
       if (
         automationFilter === "active" &&
-        !post.automation?.isActive
+        !automation?.isActive
       ) {
         return false;
       }
 
       if (
         automationFilter === "inactive" &&
-        (!post.automation || post.automation.isActive)
+        (!automation || automation.isActive)
       ) {
         return false;
       }
 
       if (
         automationFilter === "unconfigured" &&
-        post.automation
+        automation
       ) {
         return false;
       }

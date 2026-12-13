@@ -67,6 +67,7 @@ export function CreateAutomation({
         defaultValues={{
           name: "",
           mediaId,
+          triggerMode: "keyword",
           keywords: ["link"],
           message:
             "Hey {{username}}! ❤️\n\nHere's the product link you requested:\n\n{{productLink}}\n\nHappy shopping!",

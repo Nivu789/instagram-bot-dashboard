@@ -1,3 +1,5 @@
+export type TriggerMode = "keyword" | "any";
+
 export interface PublicReply {
   enabled: boolean;
   message: string;
@@ -8,6 +10,9 @@ export interface Automation {
   name: string;
   instagramAccountId: string;
   mediaId: string;
+
+  triggerMode?: TriggerMode;
+
   keywords: string[];
   message: string;
   productLink: string;
@@ -26,12 +31,19 @@ export type CreateAutomationPayload = Pick<
   | "productLink"
   | "publicReply"
   | "isActive"
->;
+> & {
+  triggerMode: TriggerMode;
+};
 
 export type UpdateAutomationPayload =
   Partial<CreateAutomationPayload>;
 
 export type AutomationSummary = Pick<
   Automation,
-  "_id" | "mediaId" | "name" | "keywords" | "isActive"
+  | "_id"
+  | "mediaId"
+  | "name"
+  | "triggerMode"
+  | "keywords"
+  | "isActive"
 >;

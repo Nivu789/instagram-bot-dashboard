@@ -8,6 +8,7 @@ import {
   Pencil,
   Trash2,
   Zap,
+  MessageCircle,
 } from "lucide-react";
 
 import { toast } from "sonner";
@@ -63,11 +64,21 @@ export default function AutomationsPage() {
     (automation) => {
       const keyword = search.trim().toLowerCase();
 
+      const triggerMode =
+        automation.triggerMode ?? "keyword";
+
+      const triggerLabel =
+        triggerMode === "any"
+          ? "any comment"
+          : "specific keywords";
+
       return (
         automation.name.toLowerCase().includes(keyword) ||
-        automation.keywords.some((item) =>
-          item.includes(keyword)
-        )
+        triggerLabel.includes(keyword) ||
+        (triggerMode === "keyword" &&
+          automation.keywords.some((item) =>
+            item.toLowerCase().includes(keyword)
+          ))
       );
     }
   );
@@ -178,100 +189,138 @@ export default function AutomationsPage() {
         </div>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
-          {filteredAutomations.map((automation) => (
-            <Card
-              key={automation._id}
-              className="shadow-sm"
-            >
-              <CardContent className="space-y-4">
-                <div className="flex items-center gap-3">
-                  <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-violet-100 text-violet-600">
-                    <Zap className="size-5" />
+          {filteredAutomations.map((automation) => {
+            const triggerMode =
+              automation.triggerMode ?? "keyword";
+
+            const isAnyComment =
+              triggerMode === "any";
+
+            return (
+              <Card
+                key={automation._id}
+                className="shadow-sm"
+              >
+                <CardContent className="space-y-4">
+                  <div className="flex items-center gap-3">
+                    <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-violet-100 text-violet-600">
+                      <Zap className="size-5" />
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <h2 className="truncate font-semibold">
+                        {automation.name}
+                      </h2>
+
+                      <p className="text-xs text-muted-foreground">
+                        {isAnyComment
+                          ? "Any comment automation"
+                          : "Keyword-based automation"}
+                      </p>
+                    </div>
+
+                    <Switch
+                      aria-label={`Activate ${automation.name}`}
+                      checked={automation.isActive}
+                      disabled={toggleMutation.isPending}
+                      onCheckedChange={(value) =>
+                        handleToggle(
+                          automation._id,
+                          value
+                        )
+                      }
+                    />
                   </div>
 
-                  <div className="min-w-0 flex-1">
-                    <h2 className="truncate font-semibold">
-                      {automation.name}
-                    </h2>
-
-                    <p className="text-xs text-muted-foreground">
-                      Comment-to-DM automation
-                    </p>
-                  </div>
-
-                  <Switch
-                    aria-label={`Activate ${automation.name}`}
-                    checked={automation.isActive}
-                    disabled={toggleMutation.isPending}
-                    onCheckedChange={(value) =>
-                      handleToggle(automation._id, value)
+                  <Badge
+                    variant="secondary"
+                    className={
+                      automation.isActive
+                        ? "bg-green-100 text-green-700"
+                        : ""
                     }
-                  />
-                </div>
+                  >
+                    {automation.isActive
+                      ? "Active"
+                      : "Inactive"}
+                  </Badge>
 
-                <Badge
-                  variant="secondary"
-                  className={
-                    automation.isActive
-                      ? "bg-green-100 text-green-700"
-                      : ""
-                  }
-                >
-                  {automation.isActive
-                    ? "Active"
-                    : "Inactive"}
-                </Badge>
+                  {/* Comment trigger */}
+                  <div className="space-y-2">
+                    <p className="text-xs font-medium text-muted-foreground">
+                      Comment trigger
+                    </p>
 
-                <div className="flex flex-wrap gap-2">
-                  {automation.keywords.map((keyword) => (
-                    <Badge
-                      key={keyword}
-                      variant="outline"
-                    >
-                      {keyword}
-                    </Badge>
-                  ))}
-                </div>
+                    <div className="flex flex-wrap gap-2">
+                      {isAnyComment ? (
+                        <Badge
+                          variant="outline"
+                          className="gap-1 border-violet-500/30 bg-violet-500/10 text-violet-600 dark:text-violet-400"
+                        >
+                          <MessageCircle className="size-3" />
+                          Any comment
+                        </Badge>
+                      ) : (
+                        automation.keywords.map(
+                          (keyword) => (
+                            <Badge
+                              key={keyword}
+                              variant="outline"
+                            >
+                              {keyword}
+                            </Badge>
+                          )
+                        )
+                      )}
+                    </div>
+                  </div>
 
-                <p className="line-clamp-2 text-sm text-muted-foreground">
-                  {automation.message}
-                </p>
-
-                <div className="flex items-center justify-between gap-2 border-t pt-4">
-                  <p className="text-xs text-muted-foreground">
-                    Public reply:{" "}
-                    {automation.publicReply?.enabled
-                      ? "Enabled"
-                      : "Disabled"}
+                  <p className="line-clamp-2 text-sm text-muted-foreground">
+                    {automation.message}
                   </p>
 
-                  <div className="flex gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label="Edit automation"
-                      render={<Link href={`/dashboard/automations/${automation._id}`} />}
-                      nativeButton={false}
-                    >
-                      <Pencil className="size-4" />
-                    </Button>
+                  <div className="flex items-center justify-between gap-2 border-t pt-4">
+                    <p className="text-xs text-muted-foreground">
+                      Public reply:{" "}
+                      {automation.publicReply?.enabled
+                        ? "Enabled"
+                        : "Disabled"}
+                    </p>
 
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label="Delete automation"
-                      className="text-destructive"
-                      onClick={() =>
-                        setSelectedAutomation(automation)
-                      }
-                    >
-                      <Trash2 className="size-4" />
-                    </Button>
+                    <div className="flex gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Edit automation"
+                        render={
+                          <Link
+                            href={`/dashboard/automations/${automation._id}`}
+                          />
+                        }
+                        nativeButton={false}
+                      >
+                        <Pencil className="size-4" />
+                      </Button>
+
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Delete automation"
+                        className="text-destructive"
+                        onClick={() =>
+                          setSelectedAutomation(
+                            automation
+                          )
+                        }
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
+                    </div>
                   </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       )}
 

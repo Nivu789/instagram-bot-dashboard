@@ -108,7 +108,8 @@ export function EditAutomation({
         defaultValues={{
           name: automation.name,
           mediaId: automation.mediaId,
-          keywords: automation.keywords,
+          triggerMode: automation.triggerMode ?? "keyword",
+          keywords: automation.keywords ?? [],
           message: automation.message,
           productLink: automation.productLink || "",
           publicReply: automation.publicReply || {

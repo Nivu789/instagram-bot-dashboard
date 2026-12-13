@@ -62,6 +62,12 @@ export function MediaCard({ media }: MediaCardProps) {
 
   const automation = media.automation;
 
+  // Support both trigger modes and legacy automations
+  const triggerMode =
+    automation?.triggerMode ?? "keyword";
+
+  const isAnyComment = triggerMode === "any";
+
   const automationHref = automation
     ? `/dashboard/automations/${automation._id}`
     : `/dashboard/automations/create?mediaId=${encodeURIComponent(media.id)}`;
@@ -151,18 +157,34 @@ export function MediaCard({ media }: MediaCardProps) {
           )}
         </p>
 
-        {/* Automation keywords */}
+        {/* Automation trigger */}
         {automation && (
-          <div className="flex flex-wrap gap-1.5">
-            {automation.keywords.map((keyword) => (
-              <Badge
-                key={keyword}
-                variant="secondary"
-                className="text-xs"
-              >
-                {keyword}
-              </Badge>
-            ))}
+          <div className="space-y-2">
+            <p className="text-xs font-medium text-muted-foreground">
+              Comment trigger
+            </p>
+
+            <div className="flex flex-wrap gap-1.5">
+              {isAnyComment ? (
+                <Badge
+                  variant="outline"
+                  className="gap-1 border-violet-500/30 bg-violet-500/10 text-xs text-violet-600 dark:text-violet-400"
+                >
+                  <MessageCircle className="size-3" />
+                  Any comment
+                </Badge>
+              ) : (
+                automation.keywords.map((keyword) => (
+                  <Badge
+                    key={keyword}
+                    variant="secondary"
+                    className="text-xs"
+                  >
+                    {keyword}
+                  </Badge>
+                ))
+              )}
+            </div>
           </div>
         )}
       </CardContent>

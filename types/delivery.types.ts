@@ -1,47 +1,61 @@
+
 export type DeliveryStatus =
-  | "pending"
-  | "sent"
-  | "failed";
+    | "pending"
+    | "sent"
+    | "failed";
 
 export type PublicReplyStatus =
-  | DeliveryStatus
-  | "skipped";
+    | "skipped"
+    | "pending"
+    | "sent"
+    | "failed";
 
 export interface PublicReplyDelivery {
-  status: PublicReplyStatus;
+    status: PublicReplyStatus;
 
-  // NEW: Selected public reply template
-  template?: string | null;
+    replyId: string | null;
+    error: string | null;
+    sentAt: string | null;
 
-  // NEW: Final rendered public reply
-  message?: string | null;
+    template?: string | null;
+    message?: string | null;
 
-  replyId: string | null;
-  error: string | null;
-  sentAt: string | null;
+    // Scheduling fields
+    scheduledAt?: string | null;
+    processingStartedAt?: string | null;
 }
 
 export interface Delivery {
-  _id: string;
-
-  automationId: {
     _id: string;
-    name: string;
-  } | null;
 
-  instagramAccountId: string;
-  commentId: string;
-  mediaId: string;
-  recipientId: string;
-  messageId: string | null;
+    automationId: {
+        _id: string;
+        name: string;
+    } | null;
 
-  status: DeliveryStatus;
+    instagramAccountId: string;
+    commentId: string;
+    mediaId: string;
+    recipientId: string;
+    messageId: string | null;
 
-  error: string | null;
-  sentAt: string | null;
+    // Comment details
+    username?: string | null;
+    commentText?: string | null;
 
-  publicReply?: PublicReplyDelivery;
+    // Rendered private DM
+    dmMessage?: string | null;
 
-  createdAt: string;
-  updatedAt: string;
+    status: DeliveryStatus;
+    error: string | null;
+    sentAt: string | null;
+
+    // Scheduling fields
+    scheduledAt?: string | null;
+    processingStartedAt?: string | null;
+
+    publicReply?: PublicReplyDelivery;
+
+    createdAt: string;
+    updatedAt: string;
 }

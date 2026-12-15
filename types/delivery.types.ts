@@ -9,6 +9,13 @@ export type PublicReplyStatus =
 
 export interface PublicReplyDelivery {
   status: PublicReplyStatus;
+
+  // NEW: Selected public reply template
+  template?: string | null;
+
+  // NEW: Final rendered public reply
+  message?: string | null;
+
   replyId: string | null;
   error: string | null;
   sentAt: string | null;

@@ -72,10 +72,17 @@ export function CreateAutomation({
           message:
             "Hey {{username}}! ❤️\n\nHere's the product link you requested:\n\n{{productLink}}\n\nHappy shopping!",
           productLink: "",
+
+          // UPDATED: Multiple public reply templates
           publicReply: {
             enabled: false,
-            message: "Sent you a DM! ❤️",
+            messages: [
+              "Sent you a DM! ❤️",
+              "@{{username}} Check your DMs! 💕",
+              "I've sent you the link! ✨",
+            ],
           },
+
           isActive: false,
         }}
         onSubmit={onSubmit}

@@ -82,6 +82,25 @@ export function EditAutomation({
 
   if (!automation) return null;
 
+  // NEW: Normalize existing public reply templates
+  const existingMessages = Array.isArray(
+    automation.publicReply?.messages
+  )
+    ? automation.publicReply.messages
+    : [];
+
+  // Legacy single-message fallback
+  const legacyMessage =
+    automation.publicReply?.message?.trim() ?? "";
+
+  // Prioritize multiple templates
+  const publicReplyMessages =
+    existingMessages.length > 0
+      ? [...existingMessages]
+      : legacyMessage
+        ? [legacyMessage]
+        : [];
+
   return (
     <div className="space-y-6">
       <Button
@@ -112,10 +131,15 @@ export function EditAutomation({
           keywords: automation.keywords ?? [],
           message: automation.message,
           productLink: automation.productLink || "",
-          publicReply: automation.publicReply || {
-            enabled: false,
-            message: "",
+
+          // UPDATED: Support multiple public reply templates
+          publicReply: {
+            enabled:
+              automation.publicReply?.enabled ?? false,
+
+            messages: publicReplyMessages,
           },
+
           isActive: automation.isActive,
         }}
         onSubmit={onSubmit}

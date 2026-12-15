@@ -23,6 +23,29 @@ const keywordSchema = z
     }
   );
 
+// NEW: Individual public reply template validation
+const publicReplyMessageSchema = z
+  .string()
+  .trim()
+  .min(1, "Public reply message cannot be empty")
+  .max(1000, "Public reply message is too long");
+
+// NEW: Multiple public reply templates
+const publicReplySchema = z.object({
+  enabled: z.boolean(),
+
+  messages: z
+    .array(publicReplyMessageSchema)
+    .max(10, "Maximum 10 public reply messages")
+    .refine(
+      (messages) =>
+        new Set(messages).size === messages.length,
+      {
+        message: "Duplicate public reply messages are not allowed",
+      }
+    ),
+});
+
 export const automationSchema = z
   .object({
     name: z
@@ -71,10 +94,8 @@ export const automationSchema = z
         "Enter a valid HTTP or HTTPS URL"
       ),
 
-    publicReply: z.object({
-      enabled: z.boolean(),
-      message: z.string().trim().max(1000),
-    }),
+    // UPDATED: Multiple public reply templates
+    publicReply: publicReplySchema,
 
     isActive: z.boolean(),
   })
@@ -91,15 +112,16 @@ export const automationSchema = z
       });
     }
 
-    // Validate public reply
+    // UPDATED: Require at least one public reply template
+    // when public replies are enabled
     if (
       data.publicReply.enabled &&
-      !data.publicReply.message
+      data.publicReply.messages.length === 0
     ) {
       ctx.addIssue({
         code: "custom",
-        path: ["publicReply", "message"],
-        message: "Public reply message is required",
+        path: ["publicReply", "messages"],
+        message: "Add at least one public reply message",
       });
     }
 

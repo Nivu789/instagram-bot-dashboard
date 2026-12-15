@@ -11,6 +11,7 @@ import {
 
 import { KeywordInput } from "./keyword-input";
 import { MessagePreview } from "./message-preview";
+import { PublicReplyInput } from "./public-reply-input";
 
 import {
     Card,
@@ -375,7 +376,9 @@ export function AutomationForm({
                         <CardHeader>
                             <div className="flex items-center justify-between gap-4">
                                 <div className="space-y-1">
-                                    <CardTitle>Public comment reply</CardTitle>
+                                    <CardTitle>
+                                        Public comment reply
+                                    </CardTitle>
 
                                     <CardDescription>
                                         Reply to the original comment after
@@ -390,7 +393,50 @@ export function AutomationForm({
                                         <Switch
                                             aria-label="Enable public reply"
                                             checked={field.value}
-                                            onCheckedChange={field.onChange}
+                                            disabled={isSubmitting}
+                                            onCheckedChange={(enabled) => {
+                                                const currentMessages =
+                                                    getValues(
+                                                        "publicReply.messages"
+                                                    ) ?? [];
+
+                                                if (
+                                                    enabled &&
+                                                    currentMessages.length === 0
+                                                ) {
+                                                    setValue(
+                                                        "publicReply.messages",
+                                                        ["Sent you a DM! ❤️"],
+                                                        {
+                                                            shouldDirty: true,
+                                                        }
+                                                    );
+                                                }
+
+                                                if (!enabled) {
+                                                    // Remove unfinished templates
+                                                    // while retaining valid messages.
+                                                    const validMessages = [
+                                                        ...new Set(
+                                                            currentMessages
+                                                                .map((message) =>
+                                                                    message.trim()
+                                                                )
+                                                                .filter(Boolean)
+                                                        ),
+                                                    ];
+
+                                                    setValue(
+                                                        "publicReply.messages",
+                                                        validMessages,
+                                                        {
+                                                            shouldDirty: true,
+                                                        }
+                                                    );
+                                                }
+
+                                                field.onChange(enabled);
+                                            }}
                                         />
                                     )}
                                 />
@@ -398,40 +444,31 @@ export function AutomationForm({
                         </CardHeader>
 
                         {publicReply.enabled && (
-                            <CardContent className="space-y-2">
-                                <Label htmlFor="publicReplyMessage">
-                                    Reply message
-                                </Label>
-
-                                <Textarea
-                                    id="publicReplyMessage"
-                                    rows={3}
-                                    {...register("publicReply.message")}
-                                />
-
-                                {errors.publicReply?.message && (
-                                    <p className="text-xs text-destructive">
-                                        {errors.publicReply.message.message}
-                                    </p>
-                                )}
-
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() =>
-                                        setValue(
-                                            "publicReply.message",
-                                            `${getValues("publicReply.message")} {{username}}`,
-                                            {
-                                                shouldDirty: true,
-                                                shouldValidate: true,
+                            <CardContent>
+                                <Controller
+                                    name="publicReply.messages"
+                                    control={control}
+                                    render={({ field, fieldState }) => (
+                                        <PublicReplyInput
+                                            value={field.value}
+                                            onChange={field.onChange}
+                                            disabled={isSubmitting}
+                                            error={
+                                                fieldState.error?.message ??
+                                                errors.publicReply?.messages
+                                                    ?.root?.message
                                             }
-                                        )
-                                    }
-                                >
-                                    + Username
-                                </Button>
+                                            messageErrors={(
+                                                field.value ?? []
+                                            ).map(
+                                                (_, index) =>
+                                                    errors.publicReply?.messages?.[
+                                                        index
+                                                    ]?.message
+                                            )}
+                                        />
+                                    )}
+                                />
                             </CardContent>
                         )}
                     </Card>

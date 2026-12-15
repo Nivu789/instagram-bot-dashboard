@@ -1,8 +1,23 @@
 export type TriggerMode = "keyword" | "any";
 
+// Public reply configuration returned by the backend
 export interface PublicReply {
   enabled: boolean;
+
+  // Legacy field for backward compatibility
   message: string;
+
+  // NEW: Multiple public reply templates
+  messages?: string[];
+}
+
+// NEW: Public reply configuration submitted to the backend
+export interface PublicReplyPayload {
+  enabled: boolean;
+  messages: string[];
+
+  // Optional legacy field
+  message?: string;
 }
 
 export interface Automation {
@@ -29,10 +44,12 @@ export type CreateAutomationPayload = Pick<
   | "keywords"
   | "message"
   | "productLink"
-  | "publicReply"
   | "isActive"
 > & {
   triggerMode: TriggerMode;
+
+  // UPDATED: Use the new public reply payload
+  publicReply: PublicReplyPayload;
 };
 
 export type UpdateAutomationPayload =

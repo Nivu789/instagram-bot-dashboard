@@ -39,6 +39,27 @@ function DetailRow({
   );
 }
 
+// NEW: Reusable message display component
+function MessageDetail({
+  label,
+  message,
+}: {
+  label: string;
+  message: string;
+}) {
+  return (
+    <div className="space-y-2">
+      <p className="text-xs font-medium text-muted-foreground">
+        {label}
+      </p>
+
+      <div className="whitespace-pre-wrap break-words rounded-lg border bg-muted/30 p-3 text-sm">
+        {message}
+      </div>
+    </div>
+  );
+}
+
 export function DeliveryDetails({
   id,
   onClose,
@@ -88,6 +109,7 @@ export function DeliveryDetails({
             </div>
           ) : delivery ? (
             <>
+              {/* Private message details */}
               <section className="space-y-4">
                 <h3 className="font-semibold">
                   Private message
@@ -136,6 +158,7 @@ export function DeliveryDetails({
 
               <Separator />
 
+              {/* Public reply details */}
               <section className="space-y-4">
                 <h3 className="font-semibold">
                   Public comment reply
@@ -150,6 +173,38 @@ export function DeliveryDetails({
                   />
                 </DetailRow>
 
+                {/* NEW: Selected template */}
+                {delivery.publicReply?.template && (
+                  <MessageDetail
+                    label="Selected reply template"
+                    message={delivery.publicReply.template}
+                  />
+                )}
+
+                {/* NEW: Rendered public reply */}
+                {delivery.publicReply?.message && (
+                  <MessageDetail
+                    label={
+                      delivery.publicReply.status === "sent"
+                        ? "Sent public reply"
+                        : "Rendered public reply"
+                    }
+                    message={delivery.publicReply.message}
+                  />
+                )}
+
+                {/* Backward compatibility for old records */}
+                {delivery.publicReply?.status === "sent" &&
+                  !delivery.publicReply?.template &&
+                  !delivery.publicReply?.message && (
+                    <div className="rounded-lg border border-dashed p-3">
+                      <p className="text-xs text-muted-foreground">
+                        Reply message tracking is unavailable
+                        for this delivery record.
+                      </p>
+                    </div>
+                  )}
+
                 <DetailRow label="Reply ID">
                   {delivery.publicReply?.replyId}
                 </DetailRow>
@@ -162,7 +217,11 @@ export function DeliveryDetails({
 
                 {delivery.publicReply?.error && (
                   <div className="rounded-lg border border-red-200 bg-red-50 p-3">
-                    <p className="break-words text-sm text-red-600">
+                    <p className="text-xs font-semibold text-red-700">
+                      Public reply error
+                    </p>
+
+                    <p className="mt-2 break-words text-sm text-red-600">
                       {delivery.publicReply.error}
                     </p>
                   </div>
@@ -171,6 +230,7 @@ export function DeliveryDetails({
 
               <Separator />
 
+              {/* Record information */}
               <section className="space-y-4">
                 <h3 className="font-semibold">
                   Record information

@@ -1,3 +1,4 @@
+
 export type TriggerMode = "keyword" | "any";
 
 // Public reply configuration returned by the backend
@@ -7,11 +8,11 @@ export interface PublicReply {
   // Legacy field for backward compatibility
   message: string;
 
-  // NEW: Multiple public reply templates
+  // Multiple public reply templates
   messages?: string[];
 }
 
-// NEW: Public reply configuration submitted to the backend
+// Public reply configuration submitted to the backend
 export interface PublicReplyPayload {
   enabled: boolean;
   messages: string[];
@@ -19,6 +20,21 @@ export interface PublicReplyPayload {
   // Optional legacy field
   message?: string;
 }
+
+// NEW: Follower verification configuration
+export interface FollowerVerification {
+  enabled: boolean;
+
+  openingMessage: string;
+
+  buttonTitle: string;
+
+  followInvitationMessage: string;
+}
+
+// NEW: Follower verification request payload
+export type FollowerVerificationPayload =
+  FollowerVerification;
 
 export interface Automation {
   _id: string;
@@ -31,6 +47,10 @@ export interface Automation {
   keywords: string[];
   message: string;
   productLink: string;
+
+  // NEW: Optional for backward compatibility
+  followerVerification?: FollowerVerification;
+
   publicReply: PublicReply;
   isActive: boolean;
   createdAt: string;
@@ -48,12 +68,18 @@ export type CreateAutomationPayload = Pick<
 > & {
   triggerMode: TriggerMode;
 
-  // UPDATED: Use the new public reply payload
+  // NEW: Follower verification configuration
+  followerVerification?: FollowerVerificationPayload;
+
   publicReply: PublicReplyPayload;
 };
 
-export type UpdateAutomationPayload =
-  Partial<CreateAutomationPayload>;
+// UPDATED: Support partial nested follower verification updates
+export type UpdateAutomationPayload = Partial<
+  Omit<CreateAutomationPayload, "followerVerification">
+> & {
+  followerVerification?: Partial<FollowerVerificationPayload>;
+};
 
 export type AutomationSummary = Pick<
   Automation,

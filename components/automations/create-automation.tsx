@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -9,8 +10,9 @@ import { toast } from "sonner";
 import { AutomationForm } from "./automation-form";
 import { useCreateAutomation } from "@/hooks/use-automations";
 
-import type {
-  AutomationFormValues,
+import {
+  DEFAULT_FOLLOWER_VERIFICATION,
+  type AutomationFormValues,
 } from "@/schemas/automation.schema";
 
 import { Button } from "@/components/ui/button";
@@ -69,11 +71,18 @@ export function CreateAutomation({
           mediaId,
           triggerMode: "keyword",
           keywords: ["link"],
+
           message:
             "Hey {{username}}! ❤️\n\nHere's the product link you requested:\n\n{{productLink}}\n\nHappy shopping!",
+
           productLink: "",
 
-          // UPDATED: Multiple public reply templates
+          // NEW: Default follower verification configuration
+          followerVerification: {
+            ...DEFAULT_FOLLOWER_VERIFICATION,
+          },
+
+          // Multiple public reply templates
           publicReply: {
             enabled: false,
             messages: [

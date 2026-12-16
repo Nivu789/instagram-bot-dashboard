@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -13,8 +14,9 @@ import {
 
 import { AutomationForm } from "./automation-form";
 
-import type {
-  AutomationFormValues,
+import {
+  DEFAULT_FOLLOWER_VERIFICATION,
+  type AutomationFormValues,
 } from "@/schemas/automation.schema";
 
 import { Button } from "@/components/ui/button";
@@ -82,7 +84,7 @@ export function EditAutomation({
 
   if (!automation) return null;
 
-  // NEW: Normalize existing public reply templates
+  // Normalize existing public reply templates
   const existingMessages = Array.isArray(
     automation.publicReply?.messages
   )
@@ -100,6 +102,25 @@ export function EditAutomation({
       : legacyMessage
         ? [legacyMessage]
         : [];
+
+  // NEW: Normalize follower verification configuration
+  const followerVerification = {
+    enabled:
+      automation.followerVerification?.enabled ??
+      DEFAULT_FOLLOWER_VERIFICATION.enabled,
+
+    openingMessage:
+      automation.followerVerification?.openingMessage ??
+      DEFAULT_FOLLOWER_VERIFICATION.openingMessage,
+
+    buttonTitle:
+      automation.followerVerification?.buttonTitle ??
+      DEFAULT_FOLLOWER_VERIFICATION.buttonTitle,
+
+    followInvitationMessage:
+      automation.followerVerification?.followInvitationMessage ??
+      DEFAULT_FOLLOWER_VERIFICATION.followInvitationMessage,
+  };
 
   return (
     <div className="space-y-6">
@@ -132,7 +153,10 @@ export function EditAutomation({
           message: automation.message,
           productLink: automation.productLink || "",
 
-          // UPDATED: Support multiple public reply templates
+          // NEW: Load saved follower verification settings
+          followerVerification,
+
+          // Support multiple public reply templates
           publicReply: {
             enabled:
               automation.publicReply?.enabled ?? false,

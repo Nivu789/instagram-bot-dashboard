@@ -1,17 +1,29 @@
+
 "use client";
 
-import { useForm, Controller, useWatch } from "react-hook-form";
+import {
+    useForm,
+    Controller,
+    useWatch,
+} from "react-hook-form";
+
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Save } from "lucide-react";
 
 import {
     automationSchema,
+    DEFAULT_FOLLOWER_VERIFICATION,
     type AutomationFormValues,
 } from "@/schemas/automation.schema";
 
 import { KeywordInput } from "./keyword-input";
 import { MessagePreview } from "./message-preview";
 import { PublicReplyInput } from "./public-reply-input";
+
+// NEW: Follower verification component
+import {
+    FollowerVerificationInput,
+} from "./follower-verification-input";
 
 import {
     Card,
@@ -48,10 +60,20 @@ export function AutomationForm({
         handleSubmit,
         setValue,
         getValues,
+        trigger,
         formState: { errors, isSubmitting },
     } = useForm<AutomationFormValues>({
         resolver: zodResolver(automationSchema),
-        defaultValues,
+
+        defaultValues: {
+            ...defaultValues,
+
+            // NEW: Ensure backward compatibility
+            followerVerification: {
+                ...DEFAULT_FOLLOWER_VERIFICATION,
+                ...defaultValues.followerVerification,
+            },
+        },
     });
 
     const message = useWatch({
@@ -74,10 +96,30 @@ export function AutomationForm({
         name: "triggerMode",
     });
 
+    // NEW: Watch follower verification enabled state
+    const followerVerification = useWatch({
+        control,
+        name: "followerVerification",
+    });
+
+    const followerVerificationEnabled =
+        followerVerification?.enabled ?? false;
+
     const insertVariable = (variable: string) => {
+        const currentMessage =
+            getValues("message") ?? "";
+
+        const updatedMessage = currentMessage
+            ? `${currentMessage} ${variable}`
+            : variable;
+
+        if (updatedMessage.length > 1000) {
+            return;
+        }
+
         setValue(
             "message",
-            `${getValues("message")} ${variable}`,
+            updatedMessage,
             {
                 shouldDirty: true,
                 shouldValidate: true,
@@ -90,6 +132,7 @@ export function AutomationForm({
             onSubmit={handleSubmit((values) =>
                 onSubmit({
                     ...values,
+
                     keywords:
                         values.triggerMode === "any"
                             ? []
@@ -103,10 +146,13 @@ export function AutomationForm({
                     {/* Basic information */}
                     <Card>
                         <CardHeader>
-                            <CardTitle>Basic information</CardTitle>
+                            <CardTitle>
+                                Basic information
+                            </CardTitle>
 
                             <CardDescription>
-                                Identify your automation and its Instagram post.
+                                Identify your automation
+                                and its Instagram post.
                             </CardDescription>
                         </CardHeader>
 
@@ -153,10 +199,13 @@ export function AutomationForm({
                     {/* Trigger configuration */}
                     <Card>
                         <CardHeader>
-                            <CardTitle>Comment trigger</CardTitle>
+                            <CardTitle>
+                                Comment trigger
+                            </CardTitle>
 
                             <CardDescription>
-                                Choose which Instagram comments should trigger
+                                Choose which Instagram
+                                comments should trigger
                                 this automation.
                             </CardDescription>
                         </CardHeader>
@@ -174,8 +223,8 @@ export function AutomationForm({
                                         {/* Specific keywords */}
                                         <label
                                             className={`flex cursor-pointer items-start gap-3
-              rounded-lg border p-4 transition-colors
-              ${field.value === "keyword"
+                                                rounded-lg border p-4 transition-colors
+                                                ${field.value === "keyword"
                                                     ? "border-violet-500 bg-violet-500/5"
                                                     : "hover:bg-muted/50"
                                                 }`}
@@ -184,8 +233,12 @@ export function AutomationForm({
                                                 type="radio"
                                                 name={field.name}
                                                 value="keyword"
-                                                checked={field.value === "keyword"}
-                                                onChange={() => field.onChange("keyword")}
+                                                checked={
+                                                    field.value === "keyword"
+                                                }
+                                                onChange={() =>
+                                                    field.onChange("keyword")
+                                                }
                                                 onBlur={field.onBlur}
                                                 disabled={isSubmitting}
                                                 className="mt-1 size-4 accent-violet-600"
@@ -197,9 +250,12 @@ export function AutomationForm({
                                                 </p>
 
                                                 <p className="text-xs text-muted-foreground">
-                                                    Send a DM when a comment contains any
-                                                    configured keyword, including comments
-                                                    with emojis or punctuation.
+                                                    Send a DM when a
+                                                    comment contains any
+                                                    configured keyword,
+                                                    including comments
+                                                    with emojis or
+                                                    punctuation.
                                                 </p>
                                             </div>
                                         </label>
@@ -207,8 +263,8 @@ export function AutomationForm({
                                         {/* Any comment */}
                                         <label
                                             className={`flex cursor-pointer items-start gap-3
-              rounded-lg border p-4 transition-colors
-              ${field.value === "any"
+                                                rounded-lg border p-4 transition-colors
+                                                ${field.value === "any"
                                                     ? "border-violet-500 bg-violet-500/5"
                                                     : "hover:bg-muted/50"
                                                 }`}
@@ -217,8 +273,12 @@ export function AutomationForm({
                                                 type="radio"
                                                 name={field.name}
                                                 value="any"
-                                                checked={field.value === "any"}
-                                                onChange={() => field.onChange("any")}
+                                                checked={
+                                                    field.value === "any"
+                                                }
+                                                onChange={() =>
+                                                    field.onChange("any")
+                                                }
                                                 onBlur={field.onBlur}
                                                 disabled={isSubmitting}
                                                 className="mt-1 size-4 accent-violet-600"
@@ -230,8 +290,10 @@ export function AutomationForm({
                                                 </p>
 
                                                 <p className="text-xs text-muted-foreground">
-                                                    Send a DM for every eligible comment,
-                                                    regardless of its content.
+                                                    Send a DM for every
+                                                    eligible comment,
+                                                    regardless of its
+                                                    content.
                                                 </p>
                                             </div>
                                         </label>
@@ -248,7 +310,9 @@ export function AutomationForm({
                             {/* Keyword input */}
                             {triggerMode === "keyword" && (
                                 <div className="space-y-2 border-t pt-4">
-                                    <Label>Trigger keywords</Label>
+                                    <Label>
+                                        Trigger keywords
+                                    </Label>
 
                                     <Controller
                                         name="keywords"
@@ -270,8 +334,11 @@ export function AutomationForm({
                                     )}
 
                                     <p className="text-xs text-muted-foreground">
-                                        Matching is case-insensitive and supports
-                                        emojis and punctuation around keywords.
+                                        Matching is
+                                        case-insensitive and
+                                        supports emojis and
+                                        punctuation around
+                                        keywords.
                                     </p>
                                 </div>
                             )}
@@ -284,35 +351,131 @@ export function AutomationForm({
                                     </p>
 
                                     <p className="mt-1 text-xs text-muted-foreground">
-                                        Every eligible comment on this post will
-                                        trigger an automated DM, including emoji-only
-                                        comments. No keywords are required.
+                                        Every eligible comment
+                                        on this post will
+                                        trigger an automated
+                                        DM, including
+                                        emoji-only comments.
+                                        No keywords are
+                                        required.
                                     </p>
                                 </div>
                             )}
                         </CardContent>
                     </Card>
 
+                    {/* NEW: Follower verification */}
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>
+                                Follower verification
+                            </CardTitle>
+
+                            <CardDescription>
+                                Personalize the DM flow
+                                based on whether users
+                                follow your Instagram
+                                account.
+                            </CardDescription>
+                        </CardHeader>
+
+                        <CardContent>
+                            <Controller
+                                name="followerVerification"
+                                control={control}
+                                render={({
+                                    field,
+                                    fieldState,
+                                }) => (
+                                    <FollowerVerificationInput
+                                        value={field.value}
+                                        disabled={isSubmitting}
+                                        onChange={(configuration) => {
+                                            field.onChange(
+                                                configuration
+                                            );
+
+                                            // Revalidate dependent fields
+                                            // when verification is changed
+                                            void trigger([
+                                                "followerVerification",
+                                                "message",
+                                                "productLink",
+                                            ]);
+                                        }}
+                                        error={
+                                            fieldState.error?.message
+                                        }
+                                        errors={{
+                                            enabled:
+                                                errors
+                                                    .followerVerification
+                                                    ?.enabled
+                                                    ?.message,
+
+                                            openingMessage:
+                                                errors
+                                                    .followerVerification
+                                                    ?.openingMessage
+                                                    ?.message,
+
+                                            buttonTitle:
+                                                errors
+                                                    .followerVerification
+                                                    ?.buttonTitle
+                                                    ?.message,
+
+                                            followInvitationMessage:
+                                                errors
+                                                    .followerVerification
+                                                    ?.followInvitationMessage
+                                                    ?.message,
+                                        }}
+                                    />
+                                )}
+                            />
+                        </CardContent>
+                    </Card>
+
                     {/* Private message */}
                     <Card>
                         <CardHeader>
-                            <CardTitle>Private message</CardTitle>
+                            <CardTitle>
+                                {followerVerificationEnabled
+                                    ? "Final product link message"
+                                    : "Private message"}
+                            </CardTitle>
 
                             <CardDescription>
-                                Configure the message sent to matching
-                                Instagram commenters.
+                                {followerVerificationEnabled
+                                    ? "Configure the final message sent after the user requests or continues to their product link."
+                                    : "Configure the message sent to matching Instagram commenters."}
                             </CardDescription>
                         </CardHeader>
 
                         <CardContent className="space-y-4">
+                            {/* Product link */}
                             <div className="space-y-2">
                                 <Label htmlFor="productLink">
                                     Product or affiliate link
+
+                                    {followerVerificationEnabled && (
+                                        <span className="ml-1 text-destructive">
+                                            *
+                                        </span>
+                                    )}
                                 </Label>
 
                                 <Input
                                     id="productLink"
                                     placeholder="https://example.com/product"
+                                    disabled={isSubmitting}
+                                    aria-invalid={Boolean(
+                                        errors.productLink
+                                    )}
+                                    aria-required={
+                                        followerVerificationEnabled
+                                    }
                                     {...register("productLink")}
                                 />
 
@@ -321,16 +484,32 @@ export function AutomationForm({
                                         {errors.productLink.message}
                                     </p>
                                 )}
+
+                                {followerVerificationEnabled && (
+                                    <p className="text-xs text-muted-foreground">
+                                        A product link is
+                                        required when follower
+                                        verification is enabled.
+                                    </p>
+                                )}
                             </div>
 
+                            {/* Message template */}
                             <div className="space-y-2">
                                 <Label htmlFor="message">
-                                    Message template
+                                    {followerVerificationEnabled
+                                        ? "Final DM template"
+                                        : "Message template"}
                                 </Label>
 
                                 <Textarea
                                     id="message"
                                     rows={7}
+                                    maxLength={1000}
+                                    disabled={isSubmitting}
+                                    aria-invalid={Boolean(
+                                        errors.message
+                                    )}
                                     {...register("message")}
                                 />
 
@@ -345,8 +524,17 @@ export function AutomationForm({
                                         type="button"
                                         size="sm"
                                         variant="outline"
+                                        disabled={
+                                            isSubmitting ||
+                                            message.length +
+                                            (message ? 1 : 0) +
+                                            "{{username}}".length >
+                                            1000
+                                        }
                                         onClick={() =>
-                                            insertVariable("{{username}}")
+                                            insertVariable(
+                                                "{{username}}"
+                                            )
                                         }
                                     >
                                         + Username
@@ -356,8 +544,17 @@ export function AutomationForm({
                                         type="button"
                                         size="sm"
                                         variant="outline"
+                                        disabled={
+                                            isSubmitting ||
+                                            message.length +
+                                            (message ? 1 : 0) +
+                                            "{{productLink}}".length >
+                                            1000
+                                        }
                                         onClick={() =>
-                                            insertVariable("{{productLink}}")
+                                            insertVariable(
+                                                "{{productLink}}"
+                                            )
                                         }
                                     >
                                         + Product link
@@ -368,6 +565,34 @@ export function AutomationForm({
                                     {message.length}/1000 characters
                                 </p>
                             </div>
+
+                            {/* NEW: Final message information */}
+                            {followerVerificationEnabled && (
+                                <div className="rounded-lg border border-violet-500/20 bg-violet-500/5 p-3">
+                                    <p className="text-sm font-medium">
+                                        Final message delivery
+                                    </p>
+
+                                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                                        Existing followers
+                                        receive this message
+                                        after tapping the
+                                        opening button.
+                                        Non-followers receive
+                                        it after tapping
+                                        Continue to link.
+                                    </p>
+
+                                    <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                                        Include{" "}
+                                        <code className="rounded bg-muted px-1 py-0.5">
+                                            {"{{productLink}}"}
+                                        </code>{" "}
+                                        in your final message
+                                        template.
+                                    </p>
+                                </div>
+                            )}
                         </CardContent>
                     </Card>
 
@@ -381,8 +606,9 @@ export function AutomationForm({
                                     </CardTitle>
 
                                     <CardDescription>
-                                        Reply to the original comment after
-                                        the private message succeeds.
+                                        {followerVerificationEnabled
+                                            ? "Reply to the original comment after the opening private message succeeds."
+                                            : "Reply to the original comment after the private message succeeds."}
                                     </CardDescription>
                                 </div>
 
@@ -435,7 +661,9 @@ export function AutomationForm({
                                                     );
                                                 }
 
-                                                field.onChange(enabled);
+                                                field.onChange(
+                                                    enabled
+                                                );
                                             }}
                                         />
                                     )}
@@ -448,7 +676,10 @@ export function AutomationForm({
                                 <Controller
                                     name="publicReply.messages"
                                     control={control}
-                                    render={({ field, fieldState }) => (
+                                    render={({
+                                        field,
+                                        fieldState,
+                                    }) => (
                                         <PublicReplyInput
                                             value={field.value}
                                             onChange={field.onChange}
@@ -477,10 +708,13 @@ export function AutomationForm({
                     <Card>
                         <CardContent className="flex items-center justify-between gap-4">
                             <div className="space-y-1">
-                                <Label>Activate automation</Label>
+                                <Label>
+                                    Activate automation
+                                </Label>
 
                                 <p className="text-sm text-muted-foreground">
-                                    Process matching comments when enabled.
+                                    Process matching
+                                    comments when enabled.
                                 </p>
                             </div>
 
@@ -491,7 +725,10 @@ export function AutomationForm({
                                     <Switch
                                         aria-label="Activate automation"
                                         checked={field.value}
-                                        onCheckedChange={field.onChange}
+                                        disabled={isSubmitting}
+                                        onCheckedChange={
+                                            field.onChange
+                                        }
                                     />
                                 )}
                             />
@@ -502,9 +739,15 @@ export function AutomationForm({
                 {/* Live preview */}
                 <div className="xl:sticky xl:top-24">
                     <MessagePreview
+                        key={
+                            followerVerificationEnabled
+                                ? "interactive-preview"
+                                : "direct-preview"
+                        }
                         message={message}
                         productLink={productLink}
                         publicReply={publicReply}
+                        followerVerification={followerVerification}
                     />
                 </div>
             </div>
@@ -521,7 +764,9 @@ export function AutomationForm({
                         <Save className="size-4" />
                     )}
 
-                    {isSubmitting ? "Saving..." : submitLabel}
+                    {isSubmitting
+                        ? "Saving..."
+                        : submitLabel}
                 </Button>
             </div>
         </form>

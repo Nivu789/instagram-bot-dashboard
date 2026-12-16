@@ -1,4 +1,24 @@
+
 import { z } from "zod";
+
+import type {
+  FollowerVerification,
+} from "@/types/automation.types";
+
+// Default follower verification configuration
+export const DEFAULT_FOLLOWER_VERIFICATION: FollowerVerification = {
+  enabled: false,
+
+  openingMessage:
+    "Hey {{username}}! 💗 Thanks for your interest! Tap below to get the product link.",
+
+  buttonTitle: "Get product link",
+
+  followInvitationMessage:
+    "Hey bestie! 💕 I'd love to have you as part of my little community!\n\n" +
+    "Follow me for more affordable finds, beauty recommendations and amazing deals. ✨\n\n" +
+    "You can continue to your product link below.",
+};
 
 // Keep normalization consistent with the backend
 const normalizeText = (value: string): string => {
@@ -23,14 +43,14 @@ const keywordSchema = z
     }
   );
 
-// NEW: Individual public reply template validation
+// Individual public reply template validation
 const publicReplyMessageSchema = z
   .string()
   .trim()
   .min(1, "Public reply message cannot be empty")
   .max(1000, "Public reply message is too long");
 
-// NEW: Multiple public reply templates
+// Multiple public reply templates
 const publicReplySchema = z.object({
   enabled: z.boolean(),
 
@@ -43,6 +63,35 @@ const publicReplySchema = z.object({
       {
         message: "Duplicate public reply messages are not allowed",
       }
+    ),
+});
+
+// NEW: Follower verification configuration
+const followerVerificationSchema = z.object({
+  enabled: z.boolean(),
+
+  openingMessage: z
+    .string()
+    .trim()
+    .max(
+      640,
+      "Opening message cannot exceed 640 characters"
+    ),
+
+  buttonTitle: z
+    .string()
+    .trim()
+    .max(
+      20,
+      "Button title cannot exceed 20 characters"
+    ),
+
+  followInvitationMessage: z
+    .string()
+    .trim()
+    .max(
+      640,
+      "Follow invitation cannot exceed 640 characters"
     ),
 });
 
@@ -94,7 +143,10 @@ export const automationSchema = z
         "Enter a valid HTTP or HTTPS URL"
       ),
 
-    // UPDATED: Multiple public reply templates
+    // NEW: Follower verification
+    followerVerification: followerVerificationSchema,
+
+    // Multiple public reply templates
     publicReply: publicReplySchema,
 
     isActive: z.boolean(),
@@ -112,7 +164,7 @@ export const automationSchema = z
       });
     }
 
-    // UPDATED: Require at least one public reply template
+    // Require at least one public reply template
     // when public replies are enabled
     if (
       data.publicReply.enabled &&
@@ -125,9 +177,18 @@ export const automationSchema = z
       });
     }
 
+    const productLinkPlaceholderRegex =
+      /\{\{\s*productLink\s*\}\}/;
+
+    const templatePlaceholderRegex =
+      /\{\{[\s\S]*?\}\}/;
+
+    const hasProductLinkPlaceholder =
+      productLinkPlaceholderRegex.test(data.message);
+
     // Validate product link placeholder
     if (
-      /\{\{\s*productLink\s*\}\}/.test(data.message) &&
+      hasProductLinkPlaceholder &&
       !data.productLink
     ) {
       ctx.addIssue({
@@ -135,6 +196,109 @@ export const automationSchema = z
         path: ["productLink"],
         message: "Product link is required by your template",
       });
+    }
+
+    // NEW: Conditional follower verification validation
+    if (data.followerVerification.enabled) {
+      const {
+        openingMessage,
+        buttonTitle,
+        followInvitationMessage,
+      } = data.followerVerification;
+
+      // Product link is mandatory
+      // Avoid duplicate product link validation errors
+      if (
+        !data.productLink &&
+        !hasProductLinkPlaceholder
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["productLink"],
+          message:
+            "Product link is required when follower verification is enabled",
+        });
+      }
+
+      // Opening message is mandatory
+      if (!openingMessage.trim()) {
+        ctx.addIssue({
+          code: "custom",
+          path: [
+            "followerVerification",
+            "openingMessage",
+          ],
+          message: "Opening message is required",
+        });
+      }
+
+      // Opening message must not expose the product link
+      if (
+        productLinkPlaceholderRegex.test(
+          openingMessage
+        )
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: [
+            "followerVerification",
+            "openingMessage",
+          ],
+          message:
+            "Opening message must not contain the product link placeholder",
+        });
+      }
+
+      // Opening button title is mandatory
+      if (!buttonTitle.trim()) {
+        ctx.addIssue({
+          code: "custom",
+          path: [
+            "followerVerification",
+            "buttonTitle",
+          ],
+          message: "Button title is required",
+        });
+      }
+
+      // Follow invitation message is mandatory
+      if (!followInvitationMessage.trim()) {
+        ctx.addIssue({
+          code: "custom",
+          path: [
+            "followerVerification",
+            "followInvitationMessage",
+          ],
+          message: "Follow invitation message is required",
+        });
+      }
+
+      // Follow invitation does not support placeholders
+      if (
+        templatePlaceholderRegex.test(
+          followInvitationMessage
+        )
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: [
+            "followerVerification",
+            "followInvitationMessage",
+          ],
+          message:
+            "Follow invitation message must not contain template placeholders",
+        });
+      }
+
+      // Final DM must contain the product link placeholder
+      if (!hasProductLinkPlaceholder) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["message"],
+          message:
+            "Final DM must contain {{productLink}} when follower verification is enabled",
+        });
+      }
     }
   });
 
